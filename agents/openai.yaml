@@ -1,4 +1,4 @@
 interface:
-  display_name: "Share Local App"
-  short_description: "Turn a local app into a verified sharing link"
-  default_prompt: "Use $share-local-app to compare the supported tunnel providers, let me choose one, safely share my local web app, and verify the public link."
+  display_name: "分享本地应用"
+  short_description: "把本地应用变成经过验证的分享链接"
+  default_prompt: "使用 $share-local-app 比较支持的分享服务，让我选择一种，把本地 Web 应用生成别人可以直接打开的链接，并确认页面和主要功能正常；请用简单的话告诉我结果，当我说“停止分享”时直接帮我停止。"

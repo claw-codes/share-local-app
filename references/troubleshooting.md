@@ -1,24 +1,24 @@
-# Troubleshooting matrix
+# 故障排查表
 
-## Public errors
+## 外部访问错误
 
-| Symptom | Likely cause | Action |
+| 现象 | 可能原因 | 处理方法 |
 |---|---|---|
-| `403` and `This host is not allowed` | Dev-server Host validation | Add only the provider suffix/hostname to the framework allowlist and restart it. |
-| `502 Bad Gateway` | Frontend proxy cannot reach backend | Replace ambiguous `localhost` with the matching `127.0.0.1`/`::1`, verify backend port, then retry `/api`. |
-| NATAPP `Tunnel ... not found` | Client stopped or URL is stale | Restart detached, re-read port 4040, and share the current URL. |
-| Cloudflare `Error 1033` | No registered connector | Confirm the process, inspect connector logs at the Ray timestamp, and wait for `Registered tunnel connection`. |
-| `NXDOMAIN` immediately after Quick Tunnel creation | DNS propagation delay | Retry for 30-90 seconds before declaring failure. |
-| HTTP works but browser upgrades to HTTPS and fails | Provider tunnel has no HTTPS route | For NATAPP, enable supported paid HTTPS or choose Cloudflare; local TLS changes cannot create provider-side HTTPS. |
-| Link works only on the creator's machine | DNS interception, loopback-only test, or non-public relay | Resolve through a public DNS service and test from a second network/region. |
+| `403` 和 `This host is not allowed` | 开发服务器进行了 Host 校验 | 只把当前服务商的域名后缀或准确域名加入框架白名单，然后重启 |
+| `502 Bad Gateway` | 前端转发无法连接后端 | 把含义不明确的 `localhost` 改为匹配的 `127.0.0.1` 或 `::1`，确认后端端口，再重试 `/api` |
+| NATAPP `Tunnel ... not found` | 客户端已停止或地址已过期 | 在后台重启，重新读取 4040 端口页面，并分享当前地址 |
+| Cloudflare `Error 1033` | 没有已注册的分享程序 | 确认进程仍在运行，根据 Ray 时间检查日志，并等待出现 `Registered tunnel connection` |
+| Quick Tunnel 创建后立即出现 `NXDOMAIN` | DNS 尚未完成同步 | 等待并重试 30～90 秒，再判断是否失败 |
+| HTTP 可用，但浏览器自动升级到 HTTPS 后失败 | 服务商隧道没有 HTTPS 路由 | NATAPP 应开启受支持的付费 HTTPS，或改用 Cloudflare；修改本地 TLS 无法生成服务商侧 HTTPS |
+| 链接仅在创建者电脑上可用 | DNS 被改写、只进行了回环测试，或使用了非公共转发地址 | 通过公共 DNS 解析，并从第二个网络或地区测试 |
 
-## Framework adjustments
+## 框架调整
 
-Make the smallest change supported by the detected framework. Never disable all host checks unless there is no scoped alternative.
+只进行检测到的框架所支持的最小修改。除非确实没有更精确的方案，否则不得关闭全部 Host 检查。
 
 ### Vite
 
-Allow only the chosen provider suffix:
+只允许选定服务商的域名后缀：
 
 ```js
 server: {
@@ -26,21 +26,20 @@ server: {
 }
 ```
 
-If Vite proxies `/api`, expose only Vite. Keep API calls same-origin and verify the proxy target uses the correct address family.
+如果 Vite 已转发 `/api`，只分享 Vite。让 API 请求保持同源，并确认转发目标使用正确的 IPv4 或 IPv6 地址。
 
-### Backend CORS
+### 后端 CORS
 
-No new CORS origin is normally needed when the browser calls a relative `/api` path through the exposed frontend. If the frontend calls a separately exposed API origin, add the exact public origin; do not use `*` with credentials.
+浏览器通过已分享的前端使用相对路径 `/api` 时，通常不需要添加新的 CORS 来源。如果前端直接请求另一个单独分享的 API 地址，只加入准确的外部来源；使用凭据时不得配置 `*`。
 
-### WebSockets
+### WebSocket
 
-Vite HMR uses WebSockets and is not necessary for a simple shared preview. A production preview build is more stable than exposing a hot-reload development server. Quick Tunnels do not support SSE.
+Vite 热更新使用 WebSocket，但简单预览并不依赖它。与分享热更新开发服务器相比，分享生产预览版本通常更稳定。Quick Tunnel 不支持 SSE。
 
-## Suspicious DNS
+## 可疑 DNS
 
-Treat loopback, RFC1918, carrier-grade NAT, and `198.18.0.0/15` answers for a public provider hostname as possible interception or sandbox/VPN rewriting. Do not claim external success from that route alone. Compare against a public DNS-over-HTTPS answer, preserving TLS hostname verification when testing a resolved public IP.
+若公开服务商域名解析到回环地址、RFC1918 私网地址、运营商级 NAT 地址或 `198.18.0.0/15`，应考虑 DNS 拦截、沙箱或 VPN 改写的可能，不能据此声称外部访问成功。与公共 DNS-over-HTTPS 结果比较；直接测试解析出的公网 IP 时，仍需保留正确的 TLS 域名校验。
 
-## Process lifetime
+## 进程持续运行
 
-A tunnel that works only while the agent's foreground command is active is not complete. Use an OS service, an explicit user-visible terminal, or `scripts/run_detached.py`; record a PID and log path. Verify the process after the launcher exits. Always provide stop and restart commands.
-
+如果分享链接只在助手的前台命令运行期间有效，任务尚未完成。使用系统服务、用户可见的独立终端或 `scripts/run_detached.py`，并记录 PID 和日志路径。启动工具退出后再次检查进程。保存足够的运行状态，以便用户说“停止分享”时由助手直接停止；除非用户主动询问，否则不要在最终回复中堆砌停止和重新启动命令。

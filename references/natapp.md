@@ -1,66 +1,89 @@
-# NATAPP provider guide
+# NATAPP 使用指南
 
-Offer NATAPP as the recommended choice when visitors are mainly in mainland China. If the user has not selected a provider yet, show the comparison in `SKILL.md` and wait for their choice before configuring it.
+当访问者主要在中国大陆时，优先推荐 NATAPP。如果用户尚未选择服务商，先展示 `SKILL.md` 中的对比并等待用户选择，不要直接配置。
 
-## Required information
+## 必要信息
 
-- A locally working HTTP URL and port.
-- Whether HTTPS is mandatory.
-- A NATAPP tunnel `Authtoken`.
+- 已确认可正常运行的本地 HTTP 地址和端口。
+- 是否必须使用 HTTPS。
+- NATAPP 隧道的 `Authtoken`（“我的隧道”页面中的连接码）。
 
-If the token is missing, guide the user through these exact UI concepts rather than asking them to understand tunneling:
+## 没有连接码时的小白引导
 
-1. Register or sign in at `https://natapp.cn`.
-2. Create a **Web** tunnel for a website/API. Use TCP only for a true non-HTTP service.
-3. Set the local address to `127.0.0.1` and the detected local port.
-4. Copy `Authtoken` from **My Tunnels** and provide it when ready.
+先发现并验证本地应用，再告诉用户 NATAPP 中需要填写的唯一一个本地端口。不要让小白从 URL 中推断端口，也不要让其在前端和后端端口之间选择。例如，完整应用已确认运行在 `http://127.0.0.1:5173` 时，应明确说：`本地端口请填写 5173`。
 
-Do not fabricate a token or reuse a token from examples.
+不要只说“打开 NATAPP”或“创建一个 Web 隧道”。第一步必须把可直接点击的官网链接发给用户，并明确说明：`请先打开 NATAPP 官网：https://natapp.cn；如果还没有账号，请先注册，然后登录。` 登录后，再根据页面实际情况逐步操作。
 
-## HTTPS decision
+### 新注册账号，或者“我的隧道”为空
 
-- A free Web tunnel can be HTTP-only.
-- NATAPP documents HTTPS enablement for `VIP_1` or higher paid tunnels.
-- NATAPP terminates public TLS and forwards ordinary HTTP to the local service. Do not configure local port 443 or a local certificate just to enable the public HTTPS option.
-- If HTTPS is mandatory and the user will not upgrade, offer Cloudflare Quick Tunnel and disclose its mainland-China reliability tradeoff.
+在下面每一个 `LOCAL_PORT` 位置都替换为已检测到的实际端口：
 
-Official references:
+1. 打开 NATAPP 官网：`https://natapp.cn`。没有账号时先注册，然后登录。
+2. 点击 **购买隧道**。
+3. 选择 **免费隧道**。
+4. 将 **隧道协议** 设为 **Web**。
+5. 在 **本地端口** 中填写 `LOCAL_PORT`。说明这是助手已经确认网站正在使用的端口，不要填写 80，也不要猜其他数字。
+6. 点击 **免费购买**。
+7. 点击左侧的 **我的隧道**，新隧道会出现在列表中。
+8. 找到 **Authtoken** 一列，复制其中的值，只把这个值发给助手。
 
-- New-user flow: `https://natapp.cn/article/natapp_newbie`
-- Downloads: `https://natapp.cn/download`
-- HTTPS: `https://natapp.cn/article/https`
-- Local config: `https://natapp.cn/article/config_ini`
+### 已经有 NATAPP 隧道
 
-## Install safely
+不能默认旧隧道的映射正确：
 
-1. Detect OS and CPU architecture.
-2. Prefer the official NATAPP download page or its generated installer command.
-3. Do not pipe a remote script directly into a shell without inspecting it first. Download it, inspect it, then execute or reproduce its bounded download steps.
-4. Store the executable outside tracked source when practical.
+1. 打开 NATAPP 官网：`https://natapp.cn`，然后登录原来的账号。
+2. 点击左侧的 **我的隧道**，找到准备使用的隧道。
+3. 点击该隧道的 **配置**。
+4. 确认 **隧道协议** 为 **Web**。
+5. 确认 **本地端口** 与助手告知的 `LOCAL_PORT` 完全一致。若协议或端口不同，修改并保存。
+6. 返回 **我的隧道**，复制该隧道的 **Authtoken**，只把这个值发给助手。
 
-## Protect the token
+不得把 `LOCAL_PORT` 原样展示给用户，必须替换为已经验证的数字，例如 `5173`。如果仍有多个本地应用候选，先确认要分享哪个应用，再开始上述流程。不得编造 Token、使用示例 Token，或在收到 Token 后再次显示它。
 
-- Never add the token to a tracked file, README, final response, command transcript, or reusable skill asset.
-- Add the runtime directory/config to `.gitignore` before writing the token.
-- Prefer a local ignored `config.ini` over placing the token in a shell script.
-- Restrict file permissions to the current user where the OS supports it.
+## HTTPS 判断
 
-Example ignored config shape (confirm against the installed client version):
+- 免费 Web 隧道可能只有 HTTP。
+- NATAPP 文档说明，开启 HTTPS 需要 `VIP_1` 或更高付费隧道。
+- NATAPP 在外部终止 TLS，再把普通 HTTP 转发到本地服务。不要为了开启外部 HTTPS 而把本地端口改成 443 或配置本地证书。
+- 如果必须使用 HTTPS 且用户不愿升级套餐，可提供 Cloudflare Quick Tunnel，同时说明其中国大陆访问可能不稳定。
+
+官方资料：
+
+- 新手教程：`https://natapp.cn/article/natapp_newbie`
+- 下载：`https://natapp.cn/download`
+- HTTPS：`https://natapp.cn/article/https`
+- 本地配置：`https://natapp.cn/article/config_ini`
+
+## 安全安装
+
+1. 检测操作系统和 CPU 架构。
+2. 优先使用 NATAPP 官方下载页或其生成的安装命令。
+3. 不要把远程脚本直接通过管道交给 Shell 执行。先下载并检查，再执行，或者只复现其中范围明确的下载步骤。
+4. 尽量把可执行文件放在 Git 不跟踪的位置。
+
+## 保护 Token
+
+- 不得把 Token 写入 Git 跟踪文件、README、最终回复、命令记录或可复用的 Skill 资源。
+- 写入 Token 前，先把运行目录或配置文件加入 `.gitignore`。
+- 优先使用本地已忽略的 `config.ini`，不要把 Token 写进 Shell 脚本。
+- 操作系统支持时，仅允许当前用户读取配置文件。
+
+已忽略配置文件的示例结构（需与实际安装版本核对）：
 
 ```ini
 [default]
-authtoken=USER_VALUE
+authtoken=用户提供的值
 ```
 
-Start with `natapp -config=<ignored-config-path>`. If that version requires `-authtoken`, warn that the token can appear in process listings and avoid echoing the command.
+使用 `natapp -config=<已忽略的配置文件路径>` 启动。如果该版本必须使用 `-authtoken`，提醒用户 Token 可能出现在进程列表中，并避免回显完整命令。
 
-## Determine readiness
+## 判断是否就绪
 
-NATAPP normally exposes a local inspection UI at `http://127.0.0.1:4040`. Read it locally and extract the `PublicUrl`/`Forwarding` value. Treat the tunnel as ready only when:
+NATAPP 通常在 `http://127.0.0.1:4040` 提供本地检查页面。从中读取 `PublicUrl` 或 `Forwarding`。只有满足以下条件，才视为可用：
 
-1. The NATAPP process remains alive after the launching command returns.
-2. A forwarding URL is present.
-3. The public root URL returns a successful response.
-4. Expected API/health paths also work.
+1. 启动命令结束后，NATAPP 程序仍在运行。
+2. 页面中存在转发地址。
+3. 外部首页访问成功。
+4. 预期的 API 或健康检查路径也可用。
 
-If the public page says `Tunnel <host> not found`, the client stopped, the free URL changed, or the tunnel is offline. Restart it as a detached process, extract the current URL again, and discard the stale URL.
+若外部页面显示 `Tunnel <host> not found`，说明客户端已停止、免费地址已改变或隧道离线。以后台方式重新启动，重新读取 4040 页面并获取当前地址，废弃旧地址。

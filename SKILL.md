@@ -1,209 +1,212 @@
 ---
 name: share-local-app
-description: Turn any local HTTP web app or API into a verified, beginner-friendly sharing link, explaining NATAPP and Cloudflare Quick Tunnel tradeoffs and helping the user choose the right provider. Use when a user asks to share localhost, create an external preview link, configure NATAPP or cloudflared, troubleshoot tunnel errors such as 403/502/1033, or verify that another network can reach a local project.
+description: 将任意本地 HTTP 网站或 API 变成经过验证、适合小白使用的分享链接；说明 NATAPP 与 Cloudflare Quick Tunnel 的区别并帮助用户选择。用户要求分享 localhost、生成外部预览链接、配置 NATAPP/cloudflared、排查 403/502/1033 等隧道错误，或验证其他网络能否访问本地项目时使用。
 ---
 
-# Share Local App
+# 分享本地应用
 
-Create a working public link with minimal user effort. Prefer evidence over configuration assumptions and never report success until the local service, tunnel connector, public page, and important API paths have all been checked.
+用尽量少的用户操作生成真正可用的分享链接。以实际验证结果为准；在本地服务、分享程序、外部页面和关键 API 均检查通过前，不得宣称成功。
 
-## User experience rules
+## 用户体验规则
 
-- Reply in the user's language and explain choices without tunnel jargon.
-- Assume the user has never heard of tunneling, ports, proxies, hosts, DNS, tokens, or HTTPS certificates. Use everyday language first; put the technical term in parentheses only when it helps the user recognize a label on a website.
-- Do not use words such as "expose", "public entrypoint", "connector", "reverse proxy", or "public tunnel" in user-facing guidance without immediately explaining what they mean.
-- Prefer "make a temporary sharing link so other people can open the website running on your computer" over "expose the local service".
-- Explain every value the user must provide: for example, describe a NATAPP `Authtoken` as "the connection code shown in NATAPP's My Tunnels page" before showing the technical name.
-- Discover facts from the project and runtime before asking questions.
-- Ask one short group of only the missing, blocking questions.
-- When the user has not named a provider, show both supported choices and get their selection before installing or starting a tunnel.
-- Change the smallest possible amount of application configuration.
-- Keep credentials and downloaded binaries out of version control.
-- Prefer reversible changes, captured logs, PID files, and explicit stop/restart commands.
-- Never claim worldwide or mainland-China reachability from a same-machine test alone.
+- 使用用户的语言回复，用生活化语言解释，不预设用户了解隧道、端口、代理、域名、Token 或 HTTPS 证书。
+- 优先说“生成一个临时分享链接，让别人打开你电脑上运行的网站”，不要只说“暴露服务”“反向代理”或“公网隧道”。必须使用术语时，先解释其含义。
+- 解释用户需要提供的每个值。例如，先把 NATAPP `Authtoken` 解释为“我的隧道页面中显示的连接码”。
+- 先从项目和运行状态中自动查找信息，再向用户提问。
+- 只集中询问仍然缺少、且会阻止继续操作的问题。
+- 用户未指定服务商时，先展示 NATAPP 和 Cloudflare 两种选择，等用户选择后再安装或启动。
+- 尽量少改项目配置；下载程序、凭据、日志和 PID 文件均不得提交到 Git。
+- 优先采用可撤销的修改、可保存的日志和 PID 文件，并在内部保留准确的启动/停止方式，以便用户一句话要求时可直接代为执行。
+- 仅在本机测试成功，不能宣称中国大陆、海外或全球均可访问。
 
-## Collect the minimum required state
+## 收集最少必要信息
 
-Determine these values, automatically where possible:
+尽量自动确定：
 
-1. Local entry URL, such as `http://127.0.0.1:5173`.
-2. Expected public paths, especially `/`, `/api/health`, or the app's primary API route.
-3. Visitor region: mainly mainland China or elsewhere.
-4. Whether HTTPS is mandatory.
-5. Whether the user already has a NATAPP `Authtoken`.
-6. Whether exposing the service is safe: no private admin panel, shell, database, secrets, or unauthenticated sensitive data.
+1. 本地入口地址，例如 `http://127.0.0.1:5173`。
+2. 需要验证的路径，例如 `/`、`/api/health` 或主要 API。
+3. 访问者主要位于中国大陆还是其他地区。
+4. 是否必须使用 HTTPS。
+5. 用户是否已有 NATAPP `Authtoken`。
+6. 分享是否安全：不得包含私人管理后台、Shell、数据库、密钥或无需登录即可访问的敏感信息。
 
-Inspect manifests, framework configs, running processes, listening ports, and existing logs. Use:
+检查项目清单、框架配置、运行进程、监听端口和日志。可执行：
 
 ```text
 python scripts/tunnel_helper.py discover
 ```
 
-If multiple candidates work, show their page titles/statuses and ask which one to expose. For a frontend that already proxies `/api` to a backend, expose only the frontend entrypoint.
+如果有多个可用入口，展示各自的页面名称和是否可打开，再让用户选择。若前端已能转发 `/api` 到后端，只需分享前端入口。
 
-## Select the provider
+## 选择分享服务
 
-Do not silently choose Cloudflare, NATAPP, or switch between them. If the user has not explicitly selected a provider in the current request, present this compact comparison and ask them to choose before downloading or launching anything:
+不得擅自选择 NATAPP、Cloudflare，也不得未经用户同意切换方案。用户未明确选择时，先展示下表：
 
-| Choice | Best for | Advantages | Tradeoffs / requirements |
+| 选择 | 适用情况 | 优点 | 限制或要求 |
 | --- | --- | --- | --- |
-| **NATAPP** | Recipients mainly in mainland China | Usually better domestic reachability; can provide a more suitable domestic route | Requires a NATAPP account, a Web tunnel, and an `Authtoken`; free tunnels may be HTTP-only; HTTPS commonly requires `VIP_1` or higher |
-| **Cloudflare Quick Tunnel** | Fast temporary previews, especially outside mainland China | Free temporary HTTPS; no account, token, or custom domain | Random URL changes after restart; no availability guarantee; mainland-China access may fail or show Error 1033; not for production |
+| **NATAPP** | 访问者主要在中国大陆 | 通常更适合国内网络 | 需要 NATAPP 账号、Web 隧道和 `Authtoken`；免费隧道可能只有 HTTP；HTTPS 通常需要 `VIP_1` 或更高套餐 |
+| **Cloudflare Quick Tunnel** | 快速临时预览，尤其是海外访问 | 免费临时 HTTPS；无需账号、Token 或域名 | 重启后随机地址会改变；不保证可用性；中国大陆可能打不开或出现 Error 1033；不适合生产环境 |
 
-Give a recommendation after the table, but keep it distinct from the choice:
+表格之后给出独立建议：
 
-- Recommend **NATAPP** when visitors are mainly in mainland China or the user already has a NATAPP tunnel/token.
-- Recommend **Cloudflare Quick Tunnel** when zero-account setup and free temporary HTTPS matter most, especially for visitors outside mainland China.
-- If HTTPS and mainland-China reliability are both mandatory, explain that free NATAPP may not satisfy HTTPS and Cloudflare may not satisfy domestic reliability; ask whether the user accepts paid NATAPP or the Cloudflare reliability tradeoff.
+- 访问者主要在中国大陆，或用户已有 NATAPP 隧道/Token：推荐 **NATAPP**。
+- 更看重免账号和免费临时 HTTPS，且访问者主要在海外：推荐 **Cloudflare Quick Tunnel**。
+- 如果同时要求 HTTPS 和中国大陆稳定访问，说明免费 NATAPP 可能没有 HTTPS，而 Cloudflare 国内访问可能不稳定；询问用户是否接受付费 NATAPP 或 Cloudflare 的稳定性风险。
 
-End with one direct prompt in the user's language, for example: `Choose: 1) NATAPP; 2) Cloudflare Quick Tunnel.`
+最后只给一个直接选择题，例如：`请选择：1）NATAPP；2）Cloudflare Quick Tunnel。`
 
-If the user already named a provider, do not ask again. Briefly restate its decisive tradeoff and proceed. Never infer consent merely because one client is already installed or easier to launch.
+如果用户已指定服务商，不要重复询问；简要说明关键限制后继续。不能因为某个客户端已安装或更容易使用就视为用户同意。
 
-### Beginner-facing choice message
+### 面向小白的选择提示
 
-Before showing provider names, explain the goal in one plain sentence: the website currently works only on this computer, so a sharing service is needed to create a link that other phones and computers can open. Also say that the computer, local app, and sharing program must stay running while the link is in use.
+先用一句话说明：当前网站只能在这台电脑上打开，需要借助分享服务生成其他手机或电脑也能打开的链接；分享期间电脑、本地应用和分享程序必须持续运行。
 
-Use a message shaped like this, translated naturally into the user's language and filled with discovered values:
+可使用以下结构，并替换为实际检测结果：
 
 ```text
-I found your app and confirmed that it opens normally on this computer:
+我已经找到你的应用，并确认它能在这台电脑上正常打开：
 
-- Page: http://127.0.0.1:5173 (working)
-- Data service: http://127.0.0.1:8000 (working)
+- 页面：http://127.0.0.1:5173（可正常打开）
+- 数据服务：http://127.0.0.1:8000（运行正常）
 
-The page already knows how to reach the data service, so you only need to share one link.
+页面已经知道怎样连接数据服务，所以只需要分享一个链接。
 
-Right now, these addresses work only on your own computer. To let another person open the app on their phone or computer, I can use a temporary sharing service. It will give you a new link such as https://example.com. Your computer and this project must remain running while others use it.
+这些地址目前只能在你自己的电脑上使用。为了让其他人通过手机或电脑访问，我可以用临时分享服务生成一个新链接。别人访问期间，你的电脑、这个项目和分享程序都必须保持运行。
 
-Choose one:
+请选择：
 
-1. NATAPP - recommended when the people opening the link are mainly in mainland China.
-   - Advantage: usually easier to open from mainland China.
-   - You need: a NATAPP account and the connection code from its "My Tunnels" page (called Authtoken).
-   - Note: the free plan may provide only an http:// link. HTTPS usually costs money.
+1. NATAPP——访问者主要在中国大陆时推荐。
+   - 优点：通常更适合中国大陆网络。
+   - 需要：NATAPP 账号，以及“我的隧道”页面里的连接码（Authtoken）。
+   - 注意：免费方案可能只有 http:// 链接，HTTPS 通常需要付费。
 
-2. Cloudflare Quick Tunnel - recommended when you want the quickest free HTTPS link.
-   - Advantage: no account or connection code is needed, and the link starts with https://.
-   - Note: it may be unreliable in mainland China, and restarting it creates a different link.
+2. Cloudflare Quick Tunnel——希望最快获得免费 HTTPS 链接时推荐。
+   - 优点：无需账号和连接码，链接以 https:// 开头。
+   - 注意：中国大陆访问可能不稳定，重启后链接会改变。
 
-Safety reminder: anyone who gets this link can [plain description of actual actions]. Do not post it publicly unless that is acceptable.
+安全提醒：任何获得链接的人都可以[用通俗语言说明实际可执行的操作]。除非你能接受，否则不要公开发布。
 
-Reply with 1 or 2. If you are unsure, tell me where the visitors are located and whether the link must start with https://.
+回复 1 或 2。如果不确定，请告诉我访问者所在地区，以及是否必须使用 https://。
 ```
 
-Do not show HTTP status codes such as `200`, framework internals such as "the frontend proxies `/api`", or phrases such as "only expose the frontend entrypoint" in the initial choice message. Convert them to outcomes such as "working" and "you only need to share one link." Keep technical evidence for a short optional details section or troubleshooting.
+初次选择时不要展示 `200` 等状态码、框架内部实现或“只暴露前端入口”等术语。改写成“运行正常”“只需分享一个链接”。技术证据仅放在可选的技术详情或故障排查中。
 
-### HTTPS decision
+### HTTPS 判断
 
-- NATAPP free Web tunnels may be HTTP-only. If NATAPP HTTPS is mandatory, guide the user to a `VIP_1` or higher tunnel and its HTTPS switch.
-- Cloudflare Quick Tunnel supplies HTTPS without an account, but its URL is temporary and mainland-China access can be unreliable.
-- Never imply that adding a local certificate fixes missing provider-side HTTPS.
+- NATAPP 免费 Web 隧道可能只有 HTTP。必须使用 HTTPS 时，引导用户选择 `VIP_1` 或更高套餐并开启 HTTPS。
+- Cloudflare Quick Tunnel 无需账号即可提供 HTTPS，但地址是临时的，且中国大陆访问可能不稳定。
+- 不得暗示在本地添加证书就能解决服务商未提供 HTTPS 的问题。
 
-Read [references/natapp.md](references/natapp.md) before configuring NATAPP. Read [references/cloudflare.md](references/cloudflare.md) before configuring Cloudflare.
+配置 NATAPP 前必须阅读 [references/natapp.md](references/natapp.md)；配置 Cloudflare 前必须阅读 [references/cloudflare.md](references/cloudflare.md)。
 
-## Execute the workflow
+### NATAPP 小白引导（强制）
 
-### 1. Prove the local service
+用户选择 NATAPP 后，先完成本地服务发现，再索要连接码。引导的第一步必须给出可直接打开的 NATAPP 官网链接：`https://natapp.cn`，并告诉用户打开后注册或登录；不能只说“打开 NATAPP”。同时明确告诉用户**本地端口的具体数字**；不要让小白自行选择，也不要留下占位符或示例让其猜测。然后按照 [references/natapp.md](references/natapp.md) 中“新账号”和“已有隧道”的对应流程逐步引导。不能只说“创建隧道”或“发送 Authtoken”。已有隧道时，必须让用户核对协议为 **Web**，且本地端口与告知的数字完全一致。收到 Token 后，不得在回复、日志、总结或可避免的命令中再次显示。
 
-Request the local root and every decisive API/health path. Fix local failures before installing tunnel software. Record exact URLs and status codes.
+## 执行流程
 
-From a developer perspective, expose the layer that owns the complete user flow. A browser frontend normally needs relative API requests or a functioning local reverse proxy; do not expose a backend alone when the requested experience is the frontend.
+### 1. 验证本地服务
 
-### 2. Check exposure risk
+访问本地首页和所有关键 API/健康检查路径。先修复本地问题，再安装分享程序。记录准确 URL 和状态码。
 
-Explain concretely what recipients will be able to do. For an unauthenticated CRUD app, state that anyone with the link can read and modify shared data. Require explicit confirmation before exposing admin consoles, private files, or other sensitive surfaces. Do not expose shell, database, RDP, or similar non-HTTP services with this skill.
+从开发者角度判断哪个入口承载完整用户流程。浏览器前端通常依赖相对路径 API 或本地转发；用户需要完整页面体验时，不要只分享后端。
 
-### 3. Install only from official sources
+### 2. 检查分享风险
 
-Detect OS and CPU architecture. Reuse a suitable installed client. Otherwise download from the official provider reference, verify that the artifact matches the platform, and avoid uninspected `curl | sh` or `irm | iex` execution.
+具体说明拿到链接的人可以做什么。若应用没有登录保护且能增删改查，明确说明任何获得链接的人都能读取或修改数据。分享管理后台、私人文件或其他敏感功能前必须获得明确确认。此 Skill 不得分享 Shell、数据库、远程桌面等非 HTTP 服务。
 
-### 4. Protect runtime state
+### 3. 只从官方来源安装
 
-Create a project-local ignored runtime directory such as `.share-local-app/` containing logs, PID files, downloaded clients, and secret config. Add it to `.gitignore` before writing secrets.
+检测操作系统和 CPU 架构，优先复用适配的已安装客户端。否则从对应官方来源下载并确认平台匹配。不得直接执行未经检查的 `curl | sh` 或 `irm | iex`。
 
-Never include a token in:
+### 4. 保护运行数据
 
-- tracked files;
-- generated documentation;
-- assistant summaries;
-- reusable scripts/assets;
-- debug output when redaction is possible.
+创建已被 Git 忽略的项目目录，例如 `.share-local-app/`，用于保存日志、PID、下载的客户端和私密配置。写入凭据前先加入 `.gitignore`。
 
-### 5. Start a persistent connector
+Token 不得出现在：
 
-Do not leave the connector attached only to a bounded tool call. Prefer a user-visible terminal for an interactive preview, an OS service when requested, or the bundled detached runner:
+- Git 跟踪文件；
+- 自动生成的文档；
+- 助手总结；
+- 可复用脚本或资源；
+- 可以脱敏却未脱敏的调试输出。
+
+### 5. 持续运行分享程序
+
+不能让分享程序只依附于有时间限制的工具命令。交互预览可使用用户可见的终端；用户明确要求时可配置系统服务；其他情况可使用随附的后台运行脚本：
 
 ```text
 python scripts/run_detached.py start \
   --pid-file .share-local-app/tunnel.pid \
   --log-file .share-local-app/tunnel.log \
-  --cwd <project> -- <provider command...>
+  --cwd <项目目录> -- <服务商命令...>
 ```
 
-Check it afterward:
+随后检查状态：
 
 ```text
 python scripts/run_detached.py status --pid-file .share-local-app/tunnel.pid
 ```
 
-### 6. Extract the current URL
+### 6. 获取当前分享地址
 
-- NATAPP: read the local port-4040 inspection page and its `PublicUrl`/`Forwarding` value.
-- Cloudflare: parse the client log after the Quick Tunnel creation banner.
+- NATAPP：读取本机 4040 端口的检查页面，提取 `PublicUrl` 或 `Forwarding`。
+- Cloudflare：从 Quick Tunnel 创建后的客户端日志中提取地址。
 
-Use `scripts/tunnel_helper.py extract` when useful. Never reuse a stale random URL after a connector restart.
+可使用 `scripts/tunnel_helper.py extract`。分享程序重启后，不得继续使用旧的随机地址。
 
-### 7. Apply scoped application fixes
+### 7. 进行最小范围的应用修复
 
-Test first, then change one variable at a time. Read [references/troubleshooting.md](references/troubleshooting.md) for framework-specific fixes and the error matrix.
+先测试，再一次只修改一个变量。框架相关修复和错误表见 [references/troubleshooting.md](references/troubleshooting.md)。
 
-Common examples:
+常见情况：
 
-- Vite `403`: allow only `.natappfree.cc`, `.mynatapp.cc`, or `.trycloudflare.com` as applicable.
-- Frontend `/api` `502`: verify the backend, port, proxy target, and IPv4/IPv6 address family.
-- Cross-origin API failure: prefer same-origin frontend proxying; otherwise add the exact public origin to backend CORS.
+- Vite `403`：只允许实际使用的 `.natappfree.cc`、`.mynatapp.cc` 或 `.trycloudflare.com`。
+- 前端 `/api` 返回 `502`：检查后端是否运行、端口、转发目标以及 IPv4/IPv6 地址。
+- 跨域 API 失败：优先通过同源前端转发；否则仅把准确的外部来源加入后端 CORS。
 
-### 8. Verify in layers
+### 8. 分层验证
 
-Require all applicable layers:
+按适用情况完成以下检查：
 
-1. Local root works.
-2. Local API/health path works.
-3. Connector process persists.
-4. Provider logs show ready/registered state.
-5. Public DNS resolves after a bounded 30-90 second retry window.
-6. Public root works.
-7. Public API/health path works.
-8. A second network/region test supports the target audience claim.
+1. 本地首页可用。
+2. 本地 API 或健康检查可用。
+3. 分享程序持续运行。
+4. 服务商日志显示已就绪或注册成功。
+5. 在 30～90 秒的有限重试时间内，外部域名可以解析。
+6. 外部首页可用。
+7. 外部 API 或健康检查可用。
+8. 第二个网络或地区的测试能够支持对目标访问地区的判断。
 
-Run:
+可执行：
 
 ```text
 python scripts/tunnel_helper.py verify \
-  --url <public-url> --path /api/health
+  --url <分享地址> --path /api/health
 ```
 
-The helper labels its result `current_machine_only`; do not overstate that evidence. Detect suspicious public-host answers in private, loopback, CGNAT, or `198.18.0.0/15` ranges and compare with public DNS before trusting them.
+工具会把结果标记为 `current_machine_only`（仅代表当前电脑）；不得夸大该证据。若公开域名解析到私网、回环、运营商级 NAT 或 `198.18.0.0/15` 地址，应视为可疑，并与公共 DNS 结果比较。
 
-## Recover without loops
+## 避免重复试错
 
-Read [references/troubleshooting.md](references/troubleshooting.md). Keep a short tried/ruled-out list.
+阅读 [references/troubleshooting.md](references/troubleshooting.md)，并维护简短的“已尝试/已排除”清单。
 
-- After two meaningful failures on the same path, reassess architecture and provider suitability.
-- For Cloudflare QUIC timeouts, try HTTP/2 once. If HTTP/2 produces TLS EOF, revert and report network incompatibility instead of alternating forever.
-- For a mainland-China audience, treat repeated Cloudflare 1033 outages as a provider/network mismatch and recommend NATAPP rather than presenting repeated restarts as a fix.
+- 同一路径出现两次有效失败后，重新判断架构和服务商是否合适。
+- Cloudflare QUIC 超时时，只尝试一次 HTTP/2；若 HTTP/2 出现 TLS EOF，则恢复原方案并报告网络不兼容，不得来回切换。
+- 面向中国大陆时，Cloudflare 反复出现 1033 应视为服务商或网络不匹配，改为建议 NATAPP，而不是持续重启。
 
-## Finish with a beginner-friendly result
+## 用小白能理解的方式交付结果
 
-Report in this order:
+按以下顺序回复：
 
-1. **The link to send to other people**, with a plain statement that it is ready.
-2. **What was checked**, using results such as "the page opens" and "adding and reading data works"; place raw HTTP statuses under optional technical details only.
-3. **What must stay open**, naming the user's app and the sharing program rather than saying only "process" or "connector".
-4. **How to start sharing again** and **how to stop sharing**, with copyable commands and a one-line explanation of each.
-5. **Important limits**, in everyday language: whether the address changes, whether mainland-China access may fail, and exactly what a person with the link can see or change.
+1. **可以发给别人的链接**，并明确说明已经可以使用。
+2. **检查过什么**，用“页面能打开”“可以新增和读取数据”等结果描述；状态码放在可选技术详情中。
+3. **哪些程序必须保持运行**，明确说出本地应用和分享程序，不要只说“进程”或“连接器”。
+4. **怎样结束分享**，只需告诉用户：`需要结束时，直接对我说“停止分享”即可。` 默认不要展示启动、停止命令；只有用户明确询问手动操作方法，或当前环境无法代为执行时，才提供命令。
+5. **必要注意事项**：只说明与当前用户直接相关的限制，例如地址是否会改变、目标地区是否可能打不开，以及拿到链接的人能看见或修改什么。避免堆砌状态码、API 路径、进程号和内部实现。
 
-Do not finish with only a URL or raw command output. Explicitly say that closing the computer, stopping the local app, or stopping the sharing program will make the link unavailable.
+不能只交付 URL 或原始命令输出。明确说明：电脑关机、本地应用停止或分享程序停止，链接都会失效。
 
-If blocked on information, say exactly where the user can find it and provide the expected shape without requesting unrelated account details.
+用户说“停止分享”时，直接使用项目中保存的 PID/运行状态停止分享程序，不要再次讲解原理，也不要要求用户复制命令。只停止分享程序，不要停止用户的本地应用，除非用户明确要求。停止后检查分享程序已经退出，并用一句简单的话确认链接已停止。若当前会话已无法访问原项目或运行环境，再说明原因并提供一个准确的手动停止步骤。
+
+如果因缺少信息无法继续，准确告诉用户应在哪个页面找到它、它的大致形式；不要索要无关的账号信息。

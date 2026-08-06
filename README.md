@@ -28,7 +28,8 @@
 
 ```text
 请读取 https://github.com/claw-codes/share-local-app，安装并使用 Share Local App Skill，
-把当前项目生成一个其他人可以访问的链接。请验证页面和关键 API，最后告诉我如何停止分享。
+把当前项目生成一个别人可以直接打开的链接，并帮我确认页面和主要功能都能正常使用。
+完成后请只用简单的话告诉我分享链接和注意事项；当我说“停止分享”时，请直接帮我停止。
 ```
 
 > [!TIP]
@@ -67,7 +68,7 @@
 <td width="20%" align="center"><strong>🔗 分享地址</strong><br><sub>直接发给访问者</sub></td>
 <td width="20%" align="center"><strong>✅ 验证结果</strong><br><sub>页面与关键 API</sub></td>
 <td width="20%" align="center"><strong>🟢 运行状态</strong><br><sub>哪些程序要保持开启</sub></td>
-<td width="20%" align="center"><strong>⏯️ 管理命令</strong><br><sub>再次启动与停止分享</sub></td>
+<td width="20%" align="center"><strong>⏯️ 一句话管理</strong><br><sub>说“停止分享”即可停止</sub></td>
 <td width="20%" align="center"><strong>🛡️ 风险说明</strong><br><sub>别人能查看或修改什么</sub></td>
 </tr>
 </table>
@@ -87,10 +88,10 @@ flowchart LR
     F --> G
     G --> H[修复 Host / Proxy / CORS]
     H --> I[验证公网页面与 API]
-    I --> J[交付链接与启停方式]
+    I --> J[用简单的话交付链接和注意事项]
 ```
 
-核心原则是 **Evidence over assumptions**：不因为客户端启动了就宣布成功，不因为首页返回正常就忽略 API，也不把同一台电脑上的测试说成全球可访问。
+核心原则是**以实际证据为准，不凭配置猜测**：不因为客户端启动了就宣布成功，不因为首页返回正常就忽略 API，也不把同一台电脑上的测试说成全球可访问。
 
 <details>
 <summary><strong>查看 AI Agent 的完整执行清单</strong></summary>
@@ -104,7 +105,7 @@ flowchart LR
 7. 将运行文件放入已忽略的 `.share-local-app/`。
 8. 后台启动分享客户端并提取当前链接。
 9. 验证公网页面、API 和客户端存活状态。
-10. 交付链接、限制说明以及启动/停止命令。
+10. 用简单的话交付链接和必要提醒；用户说“停止分享”时直接代为停止。
 
 </details>
 
@@ -179,7 +180,7 @@ share-local-app/
 
 <div align="center">
 
-### Stop explaining localhost. Start sharing the result.
+### 不再解释本地地址，直接分享可用结果。
 
 **Share Local App 用于临时开发预览与调试，不是生产部署方案。**
 
