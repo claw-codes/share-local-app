@@ -1,0 +1,4 @@
+interface:
+  display_name: "Share Local App"
+  short_description: "Turn a local app into a verified sharing link"
+  default_prompt: "Use $share-local-app to compare the supported tunnel providers, let me choose one, safely share my local web app, and verify the public link."
