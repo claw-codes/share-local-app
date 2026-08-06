@@ -1,101 +1,186 @@
+<div align="center">
+
 # Share Local App
 
-把“只能在我电脑上打开”变成“发一个链接，别人就能打开”。
+### 把「只能在我电脑打开」变成「发个链接，别人就能打开」
 
-`share-local-app` 是一套交给 AI Agent 执行的本地应用分享流程。你不需要先弄懂端口、Host 白名单、反向代理、CORS 或内网穿透，也不需要自己照着教程逐条复制命令。把仓库链接发给 AI，它会读取说明、安装 Skill、检查当前项目并完成分享。
+让 AI 自动完成本地应用发现、分享方案选择、连接建立、故障修复与公网验证。  
+你只需要说出目标，最后拿走一条真正可用的链接。
 
-## 你为什么会需要它
+<p align="center">
+  <img alt="AI Agent Skill" src="https://img.shields.io/badge/AI_Agent-Skill-6C5CE7?style=for-the-badge">
+  <img alt="Platforms" src="https://img.shields.io/badge/Windows_%7C_macOS_%7C_Linux-2F80ED?style=for-the-badge">
+  <img alt="Providers" src="https://img.shields.io/badge/NATAPP_%7C_Cloudflare-F38020?style=for-the-badge">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white">
 
-很多本地项目真正麻烦的不是“启动一个隧道”，而是拿到链接之后才发现：
+**[一句话开始](#-一句话开始)** · **[为什么值得用](#-为什么值得用)** · **[工作流程](#-工作流程)** · **[方案选择](#-方案选择)** · **[安全边界](#-安全边界)**
 
-- 页面能打开，数据却加载失败；
-- 本地正常，公网访问却返回 403 或 502；
-- 前端和后端各有一个端口，不知道应该分享哪个；
-- 分享程序随着终端关闭，链接马上失效；
-- 重启后仍在发送已经过期的旧地址；
-- 为了快速演示，意外把后台、私密数据或连接凭据一起公开了。
+</p>
 
-这个 Skill 的价值不是只生成一个网址，而是让 AI 把**发现项目 → 选择方案 → 启动服务 → 修复访问问题 → 验证页面和 API → 给出停止方法**完整做完。
 
-你最终拿到的是：
+</div>
 
-1. 一条可以直接发给别人的链接；
-2. 页面和关键功能是否真的可用的验证结果；
-3. 哪些程序必须保持运行；
-4. 如何再次启动、如何停止分享；
-5. 拿到链接的人能看到或修改什么。
+---
 
-## 最简单的使用方法
+## ⚡ 一句话开始
 
-在需要分享的项目目录中打开任意能够访问 GitHub、读取文件并执行终端命令的 AI Agent，然后把下面这句话发给它：
+在需要分享的项目目录中打开任意能够联网、读取文件并执行终端命令的 AI Agent，把下面这句话发给它：
 
 ```text
-请读取 https://github.com/claw-codes/share-local-app ，安装并使用 Share Local App Skill，把当前项目生成一个其他人可以访问的链接。请验证页面和关键 API，最后告诉我如何停止分享。
+请读取 https://github.com/claw-codes/share-local-app，安装并使用 Share Local App Skill，
+把当前项目生成一个其他人可以访问的链接。请验证页面和关键 API，最后告诉我如何停止分享。
 ```
 
-就这些。无需先手动下载仓库、寻找 Skills 目录或复制安装命令。
+> [!TIP]
+> 不用先克隆仓库，不用寻找 Skill 安装目录，也不用照着教程复制一串命令。把 GitHub 链接交给 AI，让它自己读取、安装并执行。
 
-如果你已经知道想用哪种方式，可以直接补充要求：
+如果已经确定分享方案，可以直接在同一句话里说明：
 
 ```text
-请读取 https://github.com/claw-codes/share-local-app ，安装并使用这个 Skill。优先使用 NATAPP，把当前项目分享给中国大陆的访问者。
+优先使用 NATAPP，访问者主要在中国大陆。
 ```
 
 ```text
-请读取 https://github.com/claw-codes/share-local-app ，安装并使用这个 Skill。我需要一个免费的临时 HTTPS 链接，可以使用 Cloudflare Quick Tunnel。
+使用 Cloudflare Quick Tunnel，我需要免费的临时 HTTPS 链接。
 ```
 
-AI 工具需要具备网络访问、项目文件读写和终端执行能力；如果某项权限受限，它应明确告诉你需要开放哪项权限，而不是假装已经完成。
+---
 
-## 它会替你完成什么
+## ✨ 为什么值得用
 
-- 找到真正需要分享的网页入口，而不是随便挑一个端口；
-- 确认前端能正常读取后端数据；
-- 根据访问地区和 HTTPS 要求，让你选择合适的服务；
-- 从官方来源获取 NATAPP 或 `cloudflared` 客户端；
-- 处理 Vite Host 白名单、API 代理、CORS 等常见问题；
-- 让分享程序在后台持续运行，并保存日志与 PID；
-- 验证本地页面、公网页面和关键 API；
-- 避免把 Token、私密配置或危险服务写进 Git；
-- 给出清晰的链接、限制说明和停止命令。
+启动一个分享客户端并不难。难的是确保**别人打开后真的能用**。
 
-## 两种分享方式
+| 常见结果 | Share Local App 的处理方式 |
+| --- | --- |
+| 页面打开了，数据却加载失败 | 同时验证页面、代理链路和关键 API |
+| 前端 5173、后端 8000，不知道该分享哪个 | 从完整用户流程判断唯一正确入口 |
+| 公网返回 403 / 502 | 定位并修复 Host 白名单、API 代理或 CORS |
+| 终端一关，链接立即失效 | 后台运行客户端，保存 PID 和日志 |
+| 重启后还在发送旧链接 | 从当前运行实例重新提取有效地址 |
+| 一不小心公开了后台或敏感配置 | 分享前检查风险，凭据写入 Git 忽略目录 |
+| “我这里能开”但别人打不开 | 区分本机验证与异地网络验证，不虚报结果 |
 
-| 方案 | 适合谁 | 需要知道的限制 |
+### 你最终拿到的不是一条裸链接
+
+<table>
+<tr>
+<td width="20%" align="center"><strong>🔗 分享地址</strong><br><sub>直接发给访问者</sub></td>
+<td width="20%" align="center"><strong>✅ 验证结果</strong><br><sub>页面与关键 API</sub></td>
+<td width="20%" align="center"><strong>🟢 运行状态</strong><br><sub>哪些程序要保持开启</sub></td>
+<td width="20%" align="center"><strong>⏯️ 管理命令</strong><br><sub>再次启动与停止分享</sub></td>
+<td width="20%" align="center"><strong>🛡️ 风险说明</strong><br><sub>别人能查看或修改什么</sub></td>
+</tr>
+</table>
+
+---
+
+## 🔄 工作流程
+
+```mermaid
+flowchart LR
+    A[用户一句话提出需求] --> B[发现本地应用与端口]
+    B --> C[验证页面与关键 API]
+    C --> D{选择分享方案}
+    D -->|中国大陆优先| E[NATAPP]
+    D -->|免费临时 HTTPS| F[Cloudflare]
+    E --> G[建立并保持连接]
+    F --> G
+    G --> H[修复 Host / Proxy / CORS]
+    H --> I[验证公网页面与 API]
+    I --> J[交付链接与启停方式]
+```
+
+核心原则是 **Evidence over assumptions**：不因为客户端启动了就宣布成功，不因为首页返回正常就忽略 API，也不把同一台电脑上的测试说成全球可访问。
+
+<details>
+<summary><strong>查看 AI Agent 的完整执行清单</strong></summary>
+
+1. 检查项目文件、进程、监听端口和历史日志。
+2. 从开发者视角判断哪个入口承载完整用户流程。
+3. 验证本地首页、健康检查和关键数据接口。
+4. 说明获得链接的人能够查看或修改什么。
+5. 让用户明确选择 NATAPP 或 Cloudflare。
+6. 只从官方来源获取客户端，并保护 Token。
+7. 将运行文件放入已忽略的 `.share-local-app/`。
+8. 后台启动分享客户端并提取当前链接。
+9. 验证公网页面、API 和客户端存活状态。
+10. 交付链接、限制说明以及启动/停止命令。
+
+</details>
+
+---
+
+## 🌐 方案选择
+
+| | **NATAPP** | **Cloudflare Quick Tunnel** |
 | --- | --- | --- |
-| **NATAPP** | 主要分享给中国大陆的访问者 | 需要 NATAPP 账号、Web 隧道和 `Authtoken`；免费版可能只有 HTTP；HTTPS 通常需要付费套餐 |
-| **Cloudflare Quick Tunnel** | 想最快获得免费临时 HTTPS 链接，访问者主要在海外 | 不需要账号，但重启后地址会变化；中国大陆可能不稳定；不适合生产环境 |
+| **更适合** | 访问者主要在中国大陆 | 快速演示、海外访问、临时 HTTPS |
+| **账号要求** | 需要账号和 Web 隧道 | 不需要账号 |
+| **凭据要求** | 需要隧道 `Authtoken` | 不需要 Token |
+| **HTTPS** | 免费版可能只有 HTTP；通常需付费套餐 | 自动提供免费临时 HTTPS |
+| **地址稳定性** | 由 NATAPP 套餐决定 | 重启后随机地址会变化 |
+| **主要限制** | 需要提前创建隧道 | 中国大陆可能不稳定，无可用性保证 |
+| **推荐场景** | 国内客户预览、国内设备联调 | 临时 Demo、海外协作、快速分享 |
 
-如果你没有指定方案，Skill 会先用容易理解的语言说明差异，等你选择后再继续，不会擅自替你决定。
+如果没有指定方案，Skill 会先用容易理解的语言说明差异，等你选择后再继续，不会因为某个客户端更容易安装就擅自替你决定。
 
-## 不局限于某个 AI 工具
+---
 
-核心流程都在通用的 `SKILL.md`、`scripts/` 和 `references/` 中，不依赖 Codex 专用 API：
+## 🧩 工具无关
+
+Share Local App 不绑定某个 AI 产品。核心能力由通用 Markdown 指令和跨平台 Python 脚本组成：
 
 ```text
 share-local-app/
-├── SKILL.md                    # AI Agent 执行流程
-├── scripts/                    # 发现、验证和后台运行工具
-├── references/                 # NATAPP、Cloudflare 与故障排查资料
+├── SKILL.md                    # Agent 工作流、决策规则与验收标准
+├── scripts/
+│   ├── tunnel_helper.py        # 服务发现、链接提取与分层验证
+│   └── run_detached.py         # 后台启动、状态检查与停止
+├── references/
+│   ├── natapp.md               # NATAPP 配置与验证
+│   ├── cloudflare.md           # Cloudflare Quick Tunnel 配置
+│   └── troubleshooting.md      # 403 / 502 / 1033 等故障矩阵
 └── agents/openai.yaml          # 可选的 OpenAI/Codex 界面元数据
 ```
 
-只要 AI Agent 能读取这个仓库并执行终端命令，就可以根据自己的 Skill 或 Rules 机制安装和使用。`agents/openai.yaml` 只是一个可选适配文件，不影响其他工具读取核心流程。
+只要 AI Agent 能够：
 
-## 安全边界
+- 读取 GitHub 仓库和 Markdown；
+- 检查、修改当前项目文件；
+- 执行终端命令；
+- 在需要时请求网络或系统权限；
 
-- 只用于临时分享 HTTP 网站和 API，不用于数据库、Shell、远程桌面或路由器后台。
-- 没有登录保护的应用被分享后，任何拿到链接的人都可能使用其中的全部功能。
-- NATAPP Token、客户端、日志和 PID 应保存在项目内已忽略的 `.share-local-app/` 目录。
-- 电脑、本地应用和分享程序必须保持运行；任意一项停止，链接都会失效。
-- 同一台电脑上的验证不能证明所有地区都能访问，重要演示应再用手机流量或目标地区网络测试。
+它就能使用这套流程。`agents/openai.yaml` 只是一个可选适配层，不影响其他工具读取核心内容。
 
-## 适用场景
+---
 
-- 把正在开发的网站发给同事或客户预览；
-- 在手机上测试电脑里的本地项目；
+## 🛡️ 安全边界
+
+> [!IMPORTANT]
+> 分享链接意味着其他人可以使用该 HTTP 应用对外提供的功能。没有登录保护的应用，任何拿到链接的人都可能读取或修改其中的数据。
+
+- ✅ 适合：本地网站、开发预览、HTTP API、前后端联调。
+- ❌ 不适合：数据库端口、Shell、远程桌面、路由器后台或包含私密信息的管理页面。
+- 🔐 NATAPP Token、客户端、日志和 PID 应放在项目内已忽略的 `.share-local-app/`。
+- 🧪 同机测试不能证明所有地区可访问；重要演示应使用手机流量或目标地区网络复测。
+- 🖥️ 电脑、本地应用和分享客户端必须保持运行，任意一项停止都会使链接失效。
+
+---
+
+## 🎯 适用场景
+
+- 将开发中的网站发给同事、客户或测试人员预览；
+- 在手机、平板或外部测试设备上访问电脑里的本地项目；
 - 临时演示前后端联调结果；
-- 分享本地 API 给外部测试设备；
-- 排查 NATAPP、Cloudflare、Vite 403、API 502 或 Tunnel 1033 等问题。
+- 为外部设备提供短期可访问的本地 HTTP API；
+- 排查 NATAPP、Cloudflare、Vite 403、API 502 或 Tunnel 1033。
 
-这是临时开发预览工具，不是生产部署方案。
+---
+
+<div align="center">
+
+### Stop explaining localhost. Start sharing the result.
+
+**Share Local App 用于临时开发预览与调试，不是生产部署方案。**
+
+</div>
